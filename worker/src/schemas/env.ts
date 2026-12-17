@@ -5,14 +5,29 @@ import { WORKER_MESSAGES } from '@/constants/messages';
 
 const safeIdentifier = z.string().min(1).regex(/^[a-zA-Z0-9_.-]+$/);
 
-const workerEnvSchema = z.object({
-  GITHUB_TOKEN: z.string().min(1),
-  GITHUB_OWNER: safeIdentifier,
-  GITHUB_REPO: safeIdentifier,
-  GITHUB_WORKFLOW_ID: safeIdentifier,
-  GITHUB_REF: safeIdentifier.default('main'),
-  DISCORD_WEBHOOK_URL: z.string().url().optional(),
-});
+const workerEnvSchema = z
+  .object({
+    GITHUB_TOKEN: z.string().min(1).optional(),
+    GITHUB_APP_ID: z.string().regex(/^\d+$/).optional(),
+    GITHUB_APP_INSTALLATION_ID: z.string().regex(/^\d+$/).optional(),
+    GITHUB_APP_PRIVATE_KEY: z.string().min(1).optional(),
+    GITHUB_OWNER: safeIdentifier,
+    GITHUB_REPO: safeIdentifier,
+    GITHUB_WORKFLOW_ID: safeIdentifier,
+    GITHUB_REF: safeIdentifier.default('main'),
+    DISCORD_WEBHOOK_URL: z.string().url().optional(),
+  })
+  .refine(
+    (data) =>
+      Boolean(
+        data.GITHUB_TOKEN ||
+          (data.GITHUB_APP_ID && data.GITHUB_APP_INSTALLATION_ID && data.GITHUB_APP_PRIVATE_KEY),
+      ),
+    {
+      message:
+        'GITHUB_APP_ID / GITHUB_APP_INSTALLATION_ID / GITHUB_APP_PRIVATE_KEY の3点セット、または GITHUB_TOKEN が必要だよ',
+    },
+  );
 
 const interactionEnvSchema = z.object({
   DISCORD_PUBLIC_KEY: z.string().regex(/^[0-9a-fA-F]{64}$/, 'Ed25519公開鍵は64文字のHexだよ'),

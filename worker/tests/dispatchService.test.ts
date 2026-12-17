@@ -1,3 +1,5 @@
+import { generateKeyPairSync } from 'node:crypto';
+
 import { describe, expect, it, vi } from 'vitest';
 
 import { parseWorkerEnv } from '@/schemas/env';
@@ -72,6 +74,52 @@ describe('dispatchWorkflow', () => {
 
     const result = await dispatchWorkflow(envResult.value, mockFetch);
     expect(result.isErr()).toBe(true);
+  });
+
+  it('GitHub App 設定がある場合は Installation Token を取得してから workflow_dispatch を実行すること', async () => {
+    const { privateKey } = generateKeyPairSync('rsa', {
+      modulusLength: 2048,
+      publicKeyEncoding: { type: 'spki', format: 'pem' },
+      privateKeyEncoding: { type: 'pkcs1', format: 'pem' },
+    });
+    const mockFetch = vi
+      .fn<FetchLike>()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ token: 'ghs_test_token' }), { status: 201 }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+    const envResult = parseWorkerEnv({
+      GITHUB_APP_ID: '123456',
+      GITHUB_APP_INSTALLATION_ID: '789012',
+      GITHUB_APP_PRIVATE_KEY: privateKey,
+      GITHUB_OWNER: 'blacpans',
+      GITHUB_REPO: 'hnmc',
+      GITHUB_WORKFLOW_ID: 'sync-hn.yml',
+      GITHUB_REF: 'main',
+    });
+
+    if (envResult.isErr()) {
+      throw envResult.error;
+    }
+
+    const result = await dispatchWorkflow(envResult.value, mockFetch);
+
+    expect(result.isOk()).toBe(true);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(mockFetch).toHaveBeenNthCalledWith(
+      1,
+      'https://api.github.com/app/installations/789012/access_tokens',
+      expect.objectContaining({ method: 'POST' }),
+    );
+    expect(mockFetch).toHaveBeenNthCalledWith(
+      2,
+      'https://api.github.com/repos/blacpans/hnmc/actions/workflows/sync-hn.yml/dispatches',
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({
+          Authorization: 'Bearer ghs_test_token',
+        }),
+      }),
+    );
   });
 });
 

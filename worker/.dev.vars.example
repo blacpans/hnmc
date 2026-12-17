@@ -1,4 +1,9 @@
-GITHUB_TOKEN=github_pat_your_fine_grained_token
+# GitHub App 認証を使う場合（推奨・無期限運用）
+GITHUB_APP_ID=123456
+GITHUB_APP_INSTALLATION_ID=12345678
+GITHUB_APP_PRIVATE_KEY="-----BEGIN RSA PRIVATE KEY-----\n...\n-----END RSA PRIVATE KEY-----"
+# 従来の PAT を使う場合（任意）
+# GITHUB_TOKEN=github_pat_your_fine_grained_token
 DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/your-webhook-url
 DISCORD_PUBLIC_KEY=your-discord-application-public-key
 MICROCMS_SERVICE_DOMAIN=your-service-domain
