@@ -99,9 +99,14 @@ flowchart TD
    * `DISCORD_BOT_TOKEN`: Step 3 で発行した Bot トークン
    * `DISCORD_CHANNEL_ID`: Step 3 で控えたチャンネル ID
    * `GEMINI_MODEL`（任意）: 使用するモデル名（未設定時は `gemini-flash-lite-latest`）
-2. Cron Worker から GitHub Actions を起動するため、GitHub の **Settings > Developer settings > Personal access tokens > Fine-grained tokens** からトークンを発行します（`GITHUB_TOKEN`）。
-   * **Repository access**: `Only select repositories` ➔ 対象リポジトリのみ選択
-   * **Repository permissions**: `Actions` を **Read and write** に設定
+2. Cron Worker から GitHub Actions を期限切れゼロで起動するため、個人用の **GitHub App** を作成します。
+   * GitHub の **Settings > Developer settings > GitHub Apps > New GitHub App** を開きます。
+   * **GitHub App name**: 任意の一意な名前（例：`hnmc-cron-dispatcher`）
+   * **Homepage URL**: 公開サイト URL（例：`https://hnmc.blacpans.net`）
+   * **Webhook**: `Active` のチェックを外します。
+   * **Repository permissions > Actions**: **`Read and write`** を選択し、**Where can this GitHub App be installed?** は **`Only on this account`** にして作成します。
+   * 作成後、画面上の **App ID** を控え（`GITHUB_APP_ID`）、**Private keys > Generate a private key** から `.pem` ファイルをダウンロードします（`GITHUB_APP_PRIVATE_KEY`）。
+   * 左メニュー **Install App** から `Only select repositories` ➔ 対象リポジトリのみ選択してインストールし、遷移先 URL（`.../installations/数字`）末尾の数字を控えます（`GITHUB_APP_INSTALLATION_ID`）。
 
 ---
 
@@ -132,7 +137,9 @@ flowchart TD
    ```
 3. Worker 用の Secrets を順番に登録します。
    ```bash
-   npx wrangler secret put GITHUB_TOKEN
+   npx wrangler secret put GITHUB_APP_ID
+   npx wrangler secret put GITHUB_APP_INSTALLATION_ID
+   npx wrangler secret put GITHUB_APP_PRIVATE_KEY < ~/Downloads/ダウンロードしたファイル名.pem
    npx wrangler secret put DISCORD_WEBHOOK_URL
    npx wrangler secret put DISCORD_PUBLIC_KEY
    npx wrangler secret put MICROCMS_SERVICE_DOMAIN

@@ -110,6 +110,9 @@ sequenceDiagram
     participant Hosting as Cloudflare Pages (Astro)
 
     Note over CFWorker: 毎朝8:00 (JST) 定期起動
+    CFWorker->>CFWorker: Web Crypto APIでRS256 JWT生成
+    CFWorker->>GHA: POST /app/installations/{id}/access_tokens
+    GHA-->>CFWorker: Installation Token (ghs_...)
     CFWorker->>GHA: POST workflow_dispatch (sync-hn.yml)
     GHA->>Script: スクリプト実行 (npm start / tsx)
     Script->>HN: GET /v0/topstories.json
@@ -185,8 +188,9 @@ erDiagram
 
 ## 6. 設計のこだわりポイント
 
-1. **確実な定時起動（Cloudflare Workers × GitHub Actions）**:
+1. **確実な定時起動 & 期限切れゼロの恒久運用（Cloudflare Workers × GitHub App）**:
    - GitHub Actions 標準 `schedule` の遅延・ドロップを回避するため、Cloudflare Workers の Cron Triggers から `workflow_dispatch` API を叩く構成を採用。
+   - PAT の有効期限切れを無くすため、Web Crypto API（PKCS#1 / PKCS#8 両対応）で RS256 JWT を生成して GitHub App Installation Token を都度取得する無期限運用を実現。
 2. **スマホ完結のキュレーション体験 & 負荷軽減**:
    - スコア上位 3 件に厳選することでキュレーション負担と API クォータ消費を抑制し、`contentId` 直リンク通知でワンタップ公開を実現。
 3. **堅牢性とフェイルソフト設計**:
